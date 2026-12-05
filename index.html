@@ -75,7 +75,10 @@ tr.me td{background:#1b2a63;color:#fff}
 #gexit{position:absolute;top:11%;left:50%;transform:translateX(-50%);font-size:8px;padding:6px 10px;z-index:3;background:rgba(15,23,54,.8)}
 #gres,#rot{position:absolute;inset:0;z-index:4;background:rgba(5,8,24,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
 #rot{z-index:5}
-@media(orientation:portrait) and (pointer:coarse){#rot{display:flex}}
+@media (orientation:portrait) and (pointer:coarse){
+#game{inset:auto;top:0;left:100vw;width:100vh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
+@supports (width:1dvh){#game{left:100dvw;width:100dvh;height:100dvw}}
+}
 #ghint{position:absolute;left:8px;bottom:6px;font-size:10px;color:var(--mut)}
 @media(pointer:coarse){#ghint{display:none}}
 #game.spec #gtc{display:none!important}
@@ -83,6 +86,10 @@ tr.me td{background:#1b2a63;color:#fff}
 #game.show #gcap{display:flex}#game.show #gexit,#game.show #ghint{display:none}
 .shopc button{margin-top:8px;font-size:8px;padding:8px 10px;width:100%}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#gpr{right:calc(max(10px,env(safe-area-inset-right)) + 160px)}
+#gtc button{min-width:46px!important;padding:6px 2px!important}
+#gcap button{order:-1}
+#app{padding-bottom:72px}
 </style>
 </head>
 <body>
@@ -407,7 +414,7 @@ function hud(){
   ctx.font='10px '+FONT;
   const mf=mine==='a'?me:mine==='b'?bot:null;
   if(mf)(mf.h.sk.length===5?['J','K','L','O','I']:['J','K','L','I']).forEach((k,j)=>{
-    const x=(mf.h.sk.length===5?270:296)+j*52,c=mf.cd[j],m=mf.h.sk[j][2]||1;
+    const x=(mf.h.sk.length===5?224:250)+j*52,c=mf.cd[j],m=mf.h.sk[j][2]||1;
     R(x,408,46,34,'#101733');R(x,408,46,34,c>0?'rgba(0,0,0,.6)':'rgba(79,140,255,.35)');
     if(c>0)R(x,408+34*(1-Math.min(1,c/m)),46,3,'#4f8cff');
     ctx.fillStyle=c>0?'#667':'#fff';ctx.fillText(k,x+23,430);
@@ -417,7 +424,6 @@ function hud(){
 let last=0;
 function loop(t){
   if(!running)return;
-  if(PORT_Q.matches){last=t;raf=requestAnimationFrame(loop);return}
   const dt=Math.min((t-last)/16.67||1,2.5);last=t;tick+=dt;
   if(net&&net.mode==='view'){}else if(st==='intro'){msgT-=dt;if(msgT<=0){st='fight';msg='FIGHT!';msgT=50}}
   else if(st==='fight'){
