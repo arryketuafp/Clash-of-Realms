@@ -157,6 +157,7 @@ tr.me td{background:#1b2a63;color:#fff}
  <div id="gres"><h2 id="grt" style="margin:0"></h2><p class="hint" id="grs"></p><div class="row"><button class="gold" id="gagain">MAIN LAGI</button><button id="gmenu">MENU</button></div></div>
  <div id="rot"><div class="px" style="font-size:36px">&#8635;</div><div class="px" style="font-size:11px;color:#e9b949">PUTAR HP KE LANDSCAPE</div><p class="hint">Game dijeda sampai layar berbentuk melebar.</p></div>
 </div>
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>const ENGINE=(()=>{
 
@@ -584,8 +585,7 @@ $('#pstart').onclick=()=>{
   loading(1600,playPractice);
 };
 $('#gagain').onclick=playPractice;$('#gmenu').onclick=leaveGame;$('#gexit').onclick=leaveGame;
-const SB_URL='https://swcahzovmnpftojwfnyg.supabase.co/rest/v1/',SB_KEY='sb_publishable_-TTOaI2rXetBn0GFu7GxMg_ZJWRYRgK
-';/* isi dari Supabase: Project URL dan anon public key */
+const SB_URL=(window.RQ_CONFIG&&window.RQ_CONFIG.url)||'',SB_KEY=(window.RQ_CONFIG&&window.RQ_CONFIG.key)||'';/* diisi lewat config.js */
 let sb=null,ch=null,aRole=null,aCode='',aHero=0,hi=0,inS=0;
 const Z=()=>({l:0,r:0,j:0,a:0,s1:0,s2:0,s3:0,u:0});
 const aErr=t=>{$('#a-err').textContent=t||''},aStat=t=>{$('#a-stat').textContent=t};
