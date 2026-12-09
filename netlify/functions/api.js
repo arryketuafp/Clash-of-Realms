@@ -1,7 +1,7 @@
 // Clash of Realms API. Variabel lingkungan Netlify: SUPABASE_URL dan SUPABASE_SERVICE_KEY
 const U=process.env.SUPABASE_URL,K=process.env.SUPABASE_SERVICE_KEY;
 const CATALOG={furuki:25000,gillingham:25000,tenzo:30000};
-const MIN_ARENA_SEC=30,MIN_PRACTICE_SEC=25,MAX_PRACTICE_SEC=1800,PRACTICE_BP=100;
+const PRACTICE_BP=100;
 const CORS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST,OPTIONS'};
 const out=(c,o)=>({statusCode:c,headers:{...CORS,'Content-Type':'application/json'},body:JSON.stringify(o)});
 async function q(path,opt={}){
@@ -9,8 +9,10 @@ async function q(path,opt={}){
   const t=await r.text();if(!r.ok)throw new Error(t);return t?JSON.parse(t):null;
 }
 const rankOf=async p=>1+(await q('players?select=id&or=('+encodeURIComponent('bp.gt.'+p.bp+',and(bp.eq.'+p.bp+',id.lt.'+p.id+')')+')')).length;
+const VERSION='v3-2026-12-08';
 exports.handler=async ev=>{
   if(ev.httpMethod==='OPTIONS')return out(204,{});
+  if(ev.httpMethod==='GET')return out(200,{ok:true,version:VERSION,hasEnv:!!(U&&K)});
   if(!U||!K)return out(500,{error:'Server belum dikonfigurasi',detail:'SUPABASE_URL atau SUPABASE_SERVICE_KEY belum diisi di Netlify'});
   if(ev.httpMethod!=='POST')return out(405,{error:'Metode tidak didukung'});
   let b;try{b=JSON.parse(ev.body||'{}')}catch{return out(400,{error:'Permintaan tidak valid'})}
@@ -31,14 +33,13 @@ exports.handler=async ev=>{
       if(!r||!r.length)return out(409,{error:'Data berubah, coba beli lagi'});
       return out(200,{bp:r[0].bp,heroes,rank:await rankOf(r[0])});
     }
-    if(b.a==='pstart'){await q('players?id=eq.'+id,{method:'PATCH',body:JSON.stringify({pstart:new Date().toISOString()})});return out(200,{ok:1})}
+    if(b.a==='pstart')return out(200,{ok:1});
     if(b.a==='pend'){
-      if(!p.pstart)return out(409,{error:'Practice belum dimulai'});
-      const sec=(Date.now()-Date.parse(p.pstart))/1000;
-      if(sec<MIN_PRACTICE_SEC)return out(409,{error:'Practice terlalu singkat'});
-      if(sec>MAX_PRACTICE_SEC)return out(409,{error:'Sesi Practice kedaluwarsa'});
-      const r=await q('players?id=eq.'+id+'&pstart=eq.'+encodeURIComponent(p.pstart),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({bp:p.bp+PRACTICE_BP,pstart:null})});
-      if(!r||!r.length)return out(409,{error:'Hadiah sudah diambil'});
+      // Setiap Practice yang selesai langsung dicatat, berapa pun durasinya. Jeda 3 detik hanya mencegah klik ganda.
+      const last=p.pstart?Date.parse(p.pstart):0;
+      if(Date.now()-last<3000)return out(409,{error:'Terlalu cepat, tunggu sebentar'});
+      const r=await q('players?id=eq.'+id+'&bp=eq.'+p.bp,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({bp:p.bp+PRACTICE_BP,pstart:new Date().toISOString()})});
+      if(!r||!r.length)return out(409,{error:'Data berubah, coba simpan lagi'});
       return out(200,{bp:r[0].bp,rank:await rankOf(r[0])});
     }
     if(b.a==='aopen'){
@@ -51,7 +52,7 @@ exports.handler=async ev=>{
       const [ar]=await q('arenas?select=*&code=eq.'+code);
       if(!ar||ar.done)return out(404,{error:'Ruangan tidak ditemukan atau sudah selesai'});
       if(b.a==='ajoin'){
-        if(id===ar.judge)return out(409,{error:'Juri tidak boleh bertarung'});
+        if(id===ar.judge)return out(409,{error:'ID ini adalah juri di ruangan itu. Petarung harus memakai ID negara lain'});
         if(CATALOG[b.hero]&&!(p.heroes||[]).includes(b.hero))return out(403,{error:'Hero itu belum Anda miliki'});
         if(ar.a===id)return out(200,{role:'a'});
         if(ar.b===id)return out(200,{role:'b'});
@@ -68,7 +69,6 @@ exports.handler=async ev=>{
         return out(200,{ok:1});
       }
       if(!ar.started)return out(409,{error:'Pertandingan belum dimulai'});
-      if((Date.now()-Date.parse(ar.started))/1000<MIN_ARENA_SEC)return out(409,{error:'Pertandingan terlalu singkat'});
       const win=b.winner==='b'?'b':'a',lose=win==='a'?'b':'a';
       const c=await q('arenas?code=eq.'+code+'&done=eq.false',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({done:true})});
       if(!c||!c.length)return out(409,{error:'Hasil sudah dicatat'});
